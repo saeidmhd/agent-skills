@@ -1,4 +1,4 @@
-# Agentic Architecture Specification: [Project Name]
+# Agentic Architecture Specification: [Project or Feature Name]
 
 ## 1. Agent Topology & Roles
 - **Pattern:** [e.g., Hierarchical Supervisor / Sequential Pipeline]

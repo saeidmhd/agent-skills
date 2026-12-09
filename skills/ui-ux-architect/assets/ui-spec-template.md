@@ -1,7 +1,7 @@
-# UI/UX & Design System Specification: [Project Name]
+# UI/UX & Design System Specification: [Project or Feature Name]
 
 ## 1. Design Tokens & Visual Foundation
-- **Design System / Base:** [e.g., Material 3 / Custom Tailwind / Cupertino]
+- **Design System / Base:** [e.g., Material 3 / Custom Tailwind / Existing Repo Theme]
 - **Theme Support:** [Light / Dark / Auto]
 - **Directionality & i18n:** [LTR / RTL / Bidirectional — Logical CSS properties required]
 - **Typography Scale:**

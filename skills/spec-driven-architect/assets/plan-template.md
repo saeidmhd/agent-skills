@@ -1,6 +1,6 @@
-# Implementation Plan: [Project Name]
+# Implementation Plan: [Project or Feature Name]
 
-## 1. Directory Structure
+## 1. Directory Structure / Affected Modules
 ```text
 src/
 ├── core/
@@ -9,13 +9,13 @@ src/
 tests/
 ```
 
-## 2. Phased Milestones
+## 2. Phased Milestones & Rollout
 ### Milestone 1: Core Foundation & Security Baseline
-- [ ] Setup project scaffolding, strict linting, and CI test runner.
-- [ ] Implement local/primary data schema and security rules tests.
+- [ ] Setup scaffolding / feature flags and strict CI test runner.
+- [ ] Implement data schema / backward-compatible migration and security rules tests.
 
 ### Milestone 2: Core Features & Verification
-- [ ] Implement FR-01 with TDD unit & integration coverage.
+- [ ] Implement FR-01 with TDD unit, integration, and regression coverage.
 
 ## 3. TDD Verification Matrix
 | Requirement ID | Test Type | Test File Path | Status |

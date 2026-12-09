@@ -3,36 +3,58 @@ import sys
 import os
 import re
 
-BASE_REQUIRED = [
-    "constitution.md",
+FEATURE_REQUIRED = [
     "spec.md",
     "security-test.md",
     "plan.md",
-    "AGENTS.md",
 ]
+
+def resolve_shared_file(target_dir: str, filename: str):
+    # Look for shared root files in target_dir first, then walk up to docs/sdd/
+    direct = os.path.join(target_dir, filename)
+    if os.path.isfile(direct):
+        return direct
+    parent = os.path.abspath(os.path.join(target_dir, "..", ".."))
+    candidate = os.path.join(parent, filename)
+    if os.path.isfile(candidate):
+        return candidate
+    return None
 
 def validate(sdd_dir: str) -> int:
     if not os.path.isdir(sdd_dir):
         print(f"ERROR: Directory '{sdd_dir}' does not exist.")
         return 1
 
+    norm_path = os.path.normpath(sdd_dir)
+    is_feature_dir = os.path.basename(os.path.dirname(norm_path)) == "features"
+
     errors = []
-    for fname in BASE_REQUIRED:
+    for fname in FEATURE_REQUIRED:
         if not os.path.isfile(os.path.join(sdd_dir, fname)):
             errors.append(f"Missing required blueprint file: {fname}")
 
+    const_path = resolve_shared_file(sdd_dir, "constitution.md")
+    if not const_path:
+        errors.append("Missing required blueprint file: constitution.md (in target or parent docs/sdd/)")
+
+    agents_path = resolve_shared_file(sdd_dir, "AGENTS.md")
+    if not agents_path:
+        errors.append("Missing required blueprint file: AGENTS.md (in target or parent docs/sdd/)")
+
+    # Detect Agentic/AI scope from constitution.md or spec.md
     is_agentic = False
-    const_path = os.path.join(sdd_dir, "constitution.md")
-    if os.path.isfile(const_path):
-        with open(const_path, "r", encoding="utf-8") as f:
-            const_text = f.read().lower()
-        if any(k in const_text for k in ["agent", "llm", "mcp", "rag", "agentic", "ai"]):
-            is_agentic = True
+    ai_keywords = ["agent", "llm", "mcp", "rag", "agentic", "ai"]
+    for check_path in [const_path, os.path.join(sdd_dir, "spec.md")]:
+        if check_path and os.path.isfile(check_path):
+            with open(check_path, "r", encoding="utf-8") as f:
+                text = f.read().lower()
+            if any(re.search(rf"\b{k}\b", text) for k in ai_keywords):
+                is_agentic = True
 
     if is_agentic:
         agent_arch_path = os.path.join(sdd_dir, "agent-arch.md")
         if not os.path.isfile(agent_arch_path):
-            errors.append("Project includes AI/Agentic scope, but 'agent-arch.md' is missing.")
+            errors.append("Scope includes AI/Agentic components, but 'agent-arch.md' is missing.")
         else:
             with open(agent_arch_path, "r", encoding="utf-8") as f:
                 agent_text = f.read()
@@ -57,10 +79,9 @@ def validate(sdd_dir: str) -> int:
             if req_sec.lower() not in sec_text.lower():
                 errors.append(f"security-test.md is missing required section: {req_sec}")
         if is_agentic and "injection" not in sec_text.lower():
-            errors.append("Agentic project must address prompt injection in security-test.md.")
+            errors.append("Agentic scope must address prompt injection in security-test.md.")
 
-    agents_path = os.path.join(sdd_dir, "AGENTS.md")
-    if os.path.isfile(agents_path):
+    if agents_path and os.path.isfile(agents_path):
         with open(agents_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
         if len(lines) > 120:
@@ -72,8 +93,9 @@ def validate(sdd_dir: str) -> int:
             print(f" - {err}")
         return 1
 
+    scope_label = "Brownfield Feature" if is_feature_dir else "Baseline/Greenfield"
     mode = "Hybrid Software + Agentic" if is_agentic else "Software Architecture"
-    print(f"SDD VALIDATION PASSED ({mode} + Security & Test Verified): All blueprints are complete.")
+    print(f"SDD VALIDATION PASSED ({scope_label} | {mode} + Security & Test Verified): All blueprints are complete.")
     return 0
 
 if __name__ == "__main__":

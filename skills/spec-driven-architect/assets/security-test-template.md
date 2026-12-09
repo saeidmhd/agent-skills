@@ -1,4 +1,4 @@
-# Security Architecture & Verification Strategy: [Project Name]
+# Security Architecture & Verification Strategy: [Project or Feature Name]
 
 ## 1. Threat Model & Trust Boundaries
 - **Trust Boundaries:** [e.g., Client <-> Edge Worker <-> Database / LLM]
@@ -14,5 +14,5 @@
 ## 3. Multi-Layer Testing Pyramid
 - **Unit Tests:** [Framework, target modules, coverage threshold]
 - **Integration & Contract Tests:** [Database/API/Offline sync test harness]
-- **E2E & Security Tests:** [Critical flows, security rules tests]
+- **Regression & Security Tests:** [Existing flows to protect, security rules tests]
 - **Agentic Evals (if applicable):** [Golden dataset size & pass threshold]

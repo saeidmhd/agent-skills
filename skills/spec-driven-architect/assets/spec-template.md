@@ -1,8 +1,9 @@
-# Technical Specification: [Project Name]
+# Technical Specification: [Project or Feature Name]
 
 ## 1. Overview & Scope
 - **Goal:** [One-sentence objective]
-- **Out of Scope (Non-Goals):** [Explicit exclusions for v1]
+- **Out of Scope (Non-Goals):** [Explicit exclusions]
+- **Backward Compatibility (if Brownfield):** [Affected existing modules / migration notes]
 
 ## 2. Data Models & Storage Schema
 ```json
