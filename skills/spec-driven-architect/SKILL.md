@@ -1,6 +1,6 @@
 ---
 name: spec-driven-architect
-description: Comprehensive, interactive Spec-Driven Development (SDD) architect covering Software Architecture (data, APIs, security, offline-first, NFRs), Agentic AI Architecture (multi-agent topologies, MCP tools, memory/RAG, guardrails, evals), Threat Modeling, and Testing Strategies. Guides users step-by-step through creating and validating constitution.md, spec.md, agent-arch.md, security-test.md, plan.md, and AGENTS.md before writing any code.
+description: Comprehensive, interactive Spec-Driven Development (SDD) architect covering Software Architecture (data, APIs, security, offline-first, NFRs), Agentic AI Architecture (multi-agent topologies, MCP tools, memory/RAG, guardrails, evals), Threat Modeling, and Testing Strategies. Guides users step-by-step through creating and validating constitution.md, spec.md, agent-arch.md, security-test.md, plan.md, and AGENTS.md before writing any code. Trigger automatically whenever the user wants to start a new project, build an app from scratch, or plan software architecture.
 ---
 
 # Comprehensive & Interactive Spec-Driven Architect
