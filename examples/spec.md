@@ -2,6 +2,7 @@
 
 ## 1. Overview & Scope
 - **Goal:** Provide a fast, 100% local-only, offline-first Progressive Web App (PWA) for capturing, searching, organizing, and backing up daily quick notes with Markdown/checklist support directly in the browser.
+- **AI / Agentic Scope:** No (deterministic client-side app; no LLM or agent components).
 - **Out of Scope (Non-Goals):**
   - Cloud synchronization, backend servers, or user accounts/authentication.
   - Real-time multi-user collaboration or note sharing links.

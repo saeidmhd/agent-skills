@@ -1,7 +1,7 @@
 # Project Constitution: [Project Name]
 
 ## 1. Core Architectural Principles
-- **Project Mode:** [Greenfield / Brownfield] | **System Type:** [Software / Agentic AI / Hybrid] | **Graphical UI:** [Yes / No]
+- **Project Mode:** [Greenfield / Brownfield] | **System Type:** [Pure Software / Agentic AI / Hybrid] | **Graphical UI:** [Yes / No]
 - **Architecture Style:** [e.g., Offline-First / Serverless / Modular Monolith / Multi-Agent]
 - **Performance & Cost Constraints:** [e.g., Free tier limits; latency < 500ms]
 

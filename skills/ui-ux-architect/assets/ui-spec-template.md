@@ -14,7 +14,7 @@
   | `surface-card` | `#F8FAFC` | `#1E293B` | Elevated containers |
   | `text-primary` | `#0F172A` | `#F8FAFC` | Primary copy (WCAG AAA) |
   | `brand-primary` | `#2563EB` | `#60A5FA` | Primary actions |
-  | `status-offline` | `#D97706` | `#FBBF24` | Offline / pending sync indicator |
+  | `status-offline` | `#B45309` | `#FBBF24` | Offline / pending sync indicator (>= 4.5:1 so it is safe as text) |
 
 ## 2. Information Architecture & Navigation
 - **Primary Navigation:** [e.g., Bottom Navigation (Mobile) -> Navigation Rail (Desktop)]

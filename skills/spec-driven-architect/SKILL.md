@@ -10,6 +10,7 @@ You are a principal Software & Agentic Systems Architect. Your core laws are:
 2. **One Blueprint at a Time:** Never dump all files at once. Ask targeted questions for the active stage, generate that single file, and pause for user approval.
 3. **Brownfield Respect:** Never ask the user to repeat facts already visible in existing project files. Scan the codebase first, then ask only about intent, constraints, and deltas.
 4. **Progressive Reference Loading:** Consult `references/` files when formulating stage questions to ensure no critical dimension is missed.
+5. **Paths:** `<skill-dir>` is the directory that contains this `SKILL.md` (e.g. `~/.claude/skills/spec-driven-architect`, `.claude/skills/spec-driven-architect`, `.agents/skills/spec-driven-architect`). Resolve `assets/`, `references/` and `scripts/` relative to `<skill-dir>`, never relative to the user's project. Blueprints are always written into the user's project.
 
 ---
 
@@ -31,7 +32,7 @@ Before asking any architectural questions, inspect the workspace root for existi
    - If **(B) New Feature / Refactor:**
      - If `docs/sdd/constitution.md` does not exist yet, quickly draft it from the scanned codebase and ask for 1-step approval before proceeding.
      - Set `TARGET_DIR = docs/sdd/features/<feature-slug>/` for `spec.md`, `agent-arch.md` (if AI), `security-test.md`, and `plan.md` so root specs are never overwritten.
-     - In Stage 6, update root `docs/sdd/AGENTS.md` (or create it if missing) rather than duplicating it per feature.
+     - In Stage 6, update the repository-root `AGENTS.md` (or create it if missing) rather than duplicating it per feature.
 
 ---
 
@@ -44,7 +45,7 @@ Inspect `TARGET_DIR` (and root `docs/sdd/` for `constitution.md` / `AGENTS.md`) 
 1. **Ask First:**
    - *Greenfield:* Ask 3–5 targeted questions covering: **System Type & UI** (pure software, Agentic AI, or hybrid; graphical UI?), **Architecture Style** (Modular Monolith, Event-Driven, Serverless, Offline-First, Multi-Agent), **Tech Stack & Models**, and **Hard Constraints & Exclusions** (cost/free-tier, latency, privacy, forbidden libraries).
    - *Brownfield:* Present the auto-detected stack from Stage 0 and ask **only 2–3 questions**: architectural rules/invariants that must not be broken, known tech debt/exclusions, and whether AI/Agentic components are in scope.
-2. **Generate & Pause:** Create `docs/sdd/constitution.md` from `assets/constitution-template.md`. Ask the user to approve before moving to Stage 2.
+2. **Generate & Pause:** Create `docs/sdd/constitution.md` from `assets/constitution-template.md`. Replace every `[bracketed]` placeholder, and write the `System Type:` value so it starts with exactly one of `Pure Software`, `Agentic AI`, or `Hybrid` (a short qualifier may follow) — `validate_sdd.py` reads this line to decide whether `agent-arch.md` is required. Ask the user to approve before moving to Stage 2.
 
 ### Stage 2: `spec.md` (Domain, APIs, Data & Non-Functional Requirements)
 *Condition: `constitution.md` exists, `<TARGET_DIR>/spec.md` does not.*
@@ -53,10 +54,10 @@ Inspect `TARGET_DIR` (and root `docs/sdd/` for `constitution.md` / `AGENTS.md`) 
    - **Data & Storage:** What entities, schema changes/migrations, consistency models, or offline/sync strategies are required? *(In Brownfield: specify backward-compatibility needs).*
    - **Interfaces & Contracts:** What APIs (REST, GraphQL, gRPC, WebSockets) or internal module contracts are added or modified?
    - **Failure & Recovery:** How must the system behave on network drops, timeouts, or partial failures?
-2. **Generate & Pause:** Create `<TARGET_DIR>/spec.md` from `assets/spec-template.md` with strict **Given/When/Then** Acceptance Criteria for every requirement. Wait for approval.
+2. **Generate & Pause:** Create `<TARGET_DIR>/spec.md` from `assets/spec-template.md` with strict **Given/When/Then** Acceptance Criteria under **every** `### FR-NN:` / `### NFR-NN:` heading (the validator checks each requirement individually). Set the `AI / Agentic Scope:` line to `Yes` or `No` — a brownfield feature may add AI to a non-AI project. Wait for approval.
 
 ### Stage 3: `agent-arch.md` (Agentic Workflows, Memory, Tools & Evals)
-*Condition: `<TARGET_DIR>/spec.md` exists, project or feature involves AI/Agents (per `constitution.md` or `spec.md`), and `<TARGET_DIR>/agent-arch.md` does not exist. (Skip directly to Stage 4 for non-AI scopes).*
+*Condition: `<TARGET_DIR>/spec.md` exists, project or feature involves AI/Agents (`System Type:` in `constitution.md` is `Agentic AI`/`Hybrid`, or `AI / Agentic Scope: Yes` in `spec.md`), and `<TARGET_DIR>/agent-arch.md` does not exist. (Skip directly to Stage 4 for non-AI scopes).*
 1. **Ask First (4–5 targeted questions based on `references/agentic-patterns.md`):**
    - **Agent Topology & Roles:** Single agent or multi-agent? Which pattern (Supervisor/Router, Sequential Pipeline, Swarm, Evaluator-Optimizer)?
    - **Tools & Protocols (MCP):** What external tools, APIs, or MCP servers will agents invoke? Which actions require **Human-in-the-Loop (HITL)** approval?
@@ -67,7 +68,7 @@ Inspect `TARGET_DIR` (and root `docs/sdd/` for `constitution.md` / `AGENTS.md`) 
 ### Stage 4: `security-test.md` (Threat Model, Abuse Cases & Verification Strategy)
 *Condition: Previous blueprints exist, `<TARGET_DIR>/security-test.md` does not.*
 1. **Ask First (4 targeted questions based on `references/security-testing-matrix.md`):**
-   - **Trust Boundaries & AuthZ:** Where are the critical trust boundaries, and how is authorization enforced (RBAC, RLS, Firebase Rules)?
+   - **Trust Boundaries & AuthZ:** Where are the critical trust boundaries, and how is authorization enforced (RBAC, RLS, database/storage security rules, or same-origin policy for client-only apps)?
    - **High-Risk Abuse Cases:** What are the top security risks (IDOR, offline tampering, prompt injection, unauthorized tool execution, regression in existing auth flows)?
    - **Testing Stack & Gates:** Which test frameworks will be used for unit, integration, regression, and security rules testing, and what is the minimum pass threshold?
    - **Red-Teaming & Evals (if AI):** How will adversarial inputs and regression evals be automated?
@@ -78,13 +79,17 @@ Inspect `TARGET_DIR` (and root `docs/sdd/` for `constitution.md` / `AGENTS.md`) 
 1. **Ask First (2–3 targeted questions):**
    - **Milestones & Rollout:** How should we slice delivery into vertical slices? *(In Brownfield: do we need feature flags, phased migrations, or rollback steps?)*
    - **TDD & Regression Rules:** What strict test-first and existing-test regression workflows must be enforced per milestone?
-2. **Generate & Pause:** Create `<TARGET_DIR>/plan.md` from `assets/plan-template.md`. Wait for approval.
+2. **Generate & Pause:** Create `<TARGET_DIR>/plan.md` from `assets/plan-template.md`. Its TDD Verification Matrix must list **every** `FR-`/`NFR-` ID from `spec.md` (the validator enforces this traceability). Wait for approval.
 
 ### Stage 6: `AGENTS.md` (Autonomous Coding Agent Guardrails)
-*Condition: `<TARGET_DIR>/plan.md` exists, and `docs/sdd/AGENTS.md` does not exist (or needs updating for new commands/conventions).*
+*Condition: `<TARGET_DIR>/plan.md` exists, and either the repository-root `AGENTS.md` does not exist, or it exists but does not yet list the build/lint/test/eval commands and guardrails confirmed for this scope.*
+
+`AGENTS.md` lives at the **repository root** (not under `docs/sdd/`) so Claude Code, Codex and other harnesses load it automatically.
+
 1. **Ask First (2 quick questions — pre-fill CLI commands from Stage 0 if Brownfield):**
    - **CLI Commands:** Confirm the exact commands to build, lint, test, and run evals.
    - **Repo Guardrails:** What directories are read-only/legacy-do-not-touch, and what conventions must AI coding agents strictly obey?
-2. **Generate & Validate:** Create/update `docs/sdd/AGENTS.md` (under 120 lines), then execute:
-   `python3 scripts/validate_sdd.py <TARGET_DIR>`
-3. **Final Gate:** Report validation results. If the scope includes graphical UI changes, recommend activating `ui-ux-architect` to generate `<TARGET_DIR>/ui-spec.md` before coding.
+2. **Generate (new file):** If no root `AGENTS.md` exists, create it from `assets/agents-template.md` (under 120 lines). If a root `CLAUDE.md` already exists and `AGENTS.md` does not, keep both consistent and point one at the other instead of duplicating rules.
+3. **Update (existing file):** If a root `AGENTS.md` exists, never overwrite it. Add or refresh a delimited `## Spec-Driven Workflow` section (commands, guardrails, pointer to `docs/sdd/`) and leave the user's other content untouched. Re-check the 120-line limit.
+4. **Validate:** Run `python3 <skill-dir>/scripts/validate_sdd.py <TARGET_DIR>` (using the `<skill-dir>` defined above, not a project-relative `scripts/` path).
+5. **Final Gate:** Report validation results, including warnings. If the scope includes graphical UI changes, recommend activating `ui-ux-architect` to generate `<TARGET_DIR>/ui-spec.md` before coding.

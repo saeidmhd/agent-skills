@@ -1,0 +1,192 @@
+"""Regression tests for the SDD and UI-spec validators.
+
+Run from the repository root:  python3 -m unittest discover -s tests -v
+"""
+import importlib.util
+import os
+import re
+import shutil
+import tempfile
+import unittest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+SDD_SKILL = os.path.join(ROOT, "skills", "spec-driven-architect")
+UI_SKILL = os.path.join(ROOT, "skills", "ui-ux-architect")
+EXAMPLES = os.path.join(ROOT, "examples")
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+sdd = load("validate_sdd", os.path.join(SDD_SKILL, "scripts", "validate_sdd.py"))
+ui = load("validate_ui_spec", os.path.join(UI_SKILL, "scripts", "validate_ui_spec.py"))
+
+
+def rd(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+def wr(p, s):
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(s)
+
+
+class SddCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.sdd_dir = os.path.join(self.tmp, "docs", "sdd")
+        os.makedirs(self.sdd_dir)
+        for f in ("constitution.md", "spec.md", "security-test.md", "plan.md", "ui-spec.md"):
+            shutil.copy(os.path.join(EXAMPLES, f), self.sdd_dir)
+        shutil.copy(os.path.join(EXAMPLES, "AGENTS.md"), os.path.join(self.tmp, "AGENTS.md"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_sdd(self, target=None):
+        return sdd.collect(target or self.sdd_dir)
+
+    def edit(self, name, old, new):
+        p = os.path.join(self.sdd_dir, name)
+        s = rd(p)
+        self.assertIn(old, s)
+        wr(p, s.replace(old, new))
+
+    def test_examples_directory_passes(self):
+        errors, _, _ = sdd.collect(EXAMPLES)
+        self.assertEqual(errors, [])
+
+    def test_valid_project_passes(self):
+        errors, warnings, _ = self.run_sdd()
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+
+    def test_unfilled_templates_fail(self):
+        a = os.path.join(SDD_SKILL, "assets")
+        shutil.copy(os.path.join(a, "constitution-template.md"), os.path.join(self.sdd_dir, "constitution.md"))
+        shutil.copy(os.path.join(a, "spec-template.md"), os.path.join(self.sdd_dir, "spec.md"))
+        errors, _, _ = self.run_sdd()
+        joined = "\n".join(errors)
+        self.assertIn("unfilled placeholder", joined)
+        self.assertIn("constitution.md", joined)
+        self.assertIn("spec.md", joined)
+
+    def test_negated_ai_does_not_require_agent_arch(self):
+        self.edit("constitution.md", "Pure Software (Deterministic Web App)", "Pure Software (no AI features)")
+        errors, _, info = self.run_sdd()
+        self.assertEqual(errors, [])
+        self.assertEqual(info["mode"], "Software Architecture")
+
+    def test_agentic_system_type_requires_agent_arch(self):
+        self.edit("constitution.md", "Pure Software (Deterministic Web App)", "Agentic AI")
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("agent-arch.md" in e for e in errors))
+
+    def test_spec_scope_flag_requires_agent_arch(self):
+        self.edit("spec.md", "**AI / Agentic Scope:** No", "**AI / Agentic Scope:** Yes")
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("agent-arch.md" in e for e in errors))
+
+    def test_missing_system_type_is_an_error(self):
+        self.edit("constitution.md", "System Type:", "Kind:")
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("System Type" in e for e in errors))
+
+    def test_each_requirement_needs_its_own_gwt(self):
+        p = os.path.join(self.sdd_dir, "spec.md")
+        s = rd(p)
+        start = s.index("### FR-03")
+        end = s.index("### FR-04")
+        block = s[start:end].replace("**Given**", "**Context**")
+        wr(p, s[:start] + block + s[end:])
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("FR-03" in e and "Given/When/Then" in e for e in errors))
+        self.assertFalse(any("FR-02" in e and "Given/When/Then" in e for e in errors))
+
+    def test_plan_must_reference_every_requirement(self):
+        p = os.path.join(self.sdd_dir, "plan.md")
+        s = rd(p)
+        s = re.sub(r"(?m)^.*NFR-01.*\n", "", s)
+        wr(p, s)
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("NFR-01" in e and "plan.md" in e for e in errors))
+
+    def test_todo_and_placeholder_detected(self):
+        self.edit("plan.md", "## 1. Directory Structure", "TODO fix\n[Pick a name]\n\n## 1. Directory Structure")
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("TODO/TBD" in e for e in errors))
+        self.assertTrue(any("unfilled placeholder" in e for e in errors))
+
+    def test_checkboxes_links_and_code_are_not_placeholders(self):
+        text = "- [ ] task\n- [x] done\n[a link](http://x)\n`Note[]` `arr[0]`\n```\n[Wireframe Box]\n```\n"
+        self.assertEqual(sdd.find_placeholders(text), [])
+
+    def test_missing_agents_md_fails(self):
+        os.remove(os.path.join(self.tmp, "AGENTS.md"))
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("AGENTS.md" in e for e in errors))
+
+    def test_legacy_agents_location_warns(self):
+        shutil.move(os.path.join(self.tmp, "AGENTS.md"), os.path.join(self.sdd_dir, "AGENTS.md"))
+        errors, warnings, _ = self.run_sdd()
+        self.assertEqual(errors, [])
+        self.assertTrue(any("repository root" in w for w in warnings))
+
+    def test_agents_md_line_limit(self):
+        wr(os.path.join(self.tmp, "AGENTS.md"), "line\n" * 121)
+        errors, _, _ = self.run_sdd()
+        self.assertTrue(any("too long" in e for e in errors))
+
+    def test_feature_dir_uses_shared_root_files(self):
+        feat = os.path.join(self.sdd_dir, "features", "export-csv")
+        os.makedirs(feat)
+        for f in ("spec.md", "security-test.md", "plan.md"):
+            shutil.move(os.path.join(self.sdd_dir, f), feat)
+        errors, _, info = self.run_sdd(feat)
+        self.assertEqual(errors, [])
+        self.assertEqual(info["scope"], "Brownfield Feature")
+
+
+class UiCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.path = os.path.join(self.tmp, "ui-spec.md")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_example_passes_without_warnings(self):
+        errors, warnings = ui.collect(os.path.join(EXAMPLES, "ui-spec.md"))
+        self.assertEqual((errors, warnings), ([], []))
+
+    def test_unfilled_template_fails(self):
+        errors, _ = ui.collect(os.path.join(UI_SKILL, "assets", "ui-spec-template.md"))
+        self.assertTrue(any("unfilled placeholder" in e for e in errors))
+
+    def test_state_missing_in_one_screen_fails(self):
+        s = rd(os.path.join(EXAMPLES, "ui-spec.md"))
+        start = s.index("### Screen 2")
+        end = s.index("### Screen 3")
+        block = re.sub(r"(?m)^.*\*\*Offline:\*\*.*\n", "", s[start:end])
+        wr(self.path, s[:start] + block + s[end:])
+        errors, _ = ui.collect(self.path)
+        self.assertTrue(any("Screen 2" in e and "Offline" in e for e in errors))
+
+    def test_low_contrast_token_warns(self):
+        s = rd(os.path.join(EXAMPLES, "ui-spec.md"))
+        wr(self.path, s.replace("`status-offline` | `#0F766E`", "`status-offline` | `#F0F0F0`"))
+        _, warnings = ui.collect(self.path)
+        self.assertTrue(any("status-offline" in w for w in warnings))
+
+    def test_template_default_tokens_meet_contrast(self):
+        errors, warnings = ui.collect(os.path.join(UI_SKILL, "assets", "ui-spec-template.md"))
+        self.assertEqual([w for w in warnings if "contrast" in w], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -47,7 +47,7 @@ Blueprints produced:
 3. **`agent-arch.md`** — *(Conditional — AI/Agentic projects)* Multi-agent topology, MCP tools, Human-in-the-Loop (HITL) gates, memory/RAG, and eval metrics.
 4. **`security-test.md`** — Threat modeling (STRIDE / OWASP Top 10 for Web & LLMs), abuse-case mitigations, and multi-layer testing pyramid.
 5. **`plan.md`** — Phased delivery milestones, directory structure, and TDD verification matrix.
-6. **`AGENTS.md`** — Lightweight (<120 lines) operational guardrails and CLI commands for autonomous coding agents.
+6. **`AGENTS.md`** — Lightweight (<120 lines) operational guardrails and CLI commands for autonomous coding agents. Written to the **repository root** so Claude Code / Codex load it automatically; an existing `AGENTS.md` is updated (a delimited `Spec-Driven Workflow` section), never overwritten.
 
 ### 2. `ui-ux-architect`
 An interactive **Product Design & Frontend UI/UX Architect** that locks down visual systems and interaction states inside `docs/sdd/ui-spec.md` (or `docs/sdd/features/<feature-slug>/ui-spec.md` for brownfield features):
@@ -62,7 +62,25 @@ An interactive **Product Design & Frontend UI/UX Architect** that locks down vis
 See [`examples/`](./examples/) for a real-world blueprint suite generated for **Quick Notes** (a local-only, offline-first Persian RTL/LTR PWA built with React, TypeScript, Vite, and IndexedDB):
 - [`examples/constitution.md`](./examples/constitution.md) — Core architectural principles, client-only stack, privacy rules, and forbidden patterns.
 - [`examples/spec.md`](./examples/spec.md) — IndexedDB data models (`Note`, `BackupEnvelopeV1`), `NotesRepository` & `BroadcastChannel` contracts, `Given/When/Then` acceptance criteria (`FR-01`–`FR-08`, `NFR-01`), and failure modes.
+- [`examples/security-test.md`](./examples/security-test.md) — STRIDE-style abuse cases `SEC-01`–`SEC-06` (Markdown XSS, hostile backup files, CSP, cross-tab messages, SW cache) mapped to concrete tests and CI gates.
+- [`examples/plan.md`](./examples/plan.md) — Four vertical-slice milestones and a TDD matrix that traces every `FR-xx`/`NFR-01` to a test file.
+- [`examples/AGENTS.md`](./examples/AGENTS.md) — Root-level agent guardrails for the project (commands, forbidden patterns, definition of done).
 - [`examples/ui-spec.md`](./examples/ui-spec.md) — Warm Paper/Charcoal Light & Dark tokens, Persian RTL & `dir="auto"` typography (`Vazirmatn`), Desktop/Mobile ASCII wireframes, all 4 UI states, and WCAG 2.1 AA specs.
+
+## Validation & Development
+Each skill ships a validator. Run it with a path relative to the **skill directory** (the folder containing `SKILL.md`), from your project root:
+```bash
+python3 <skill-dir>/scripts/validate_sdd.py docs/sdd            # or docs/sdd/features/<slug>
+python3 <skill-dir>/scripts/validate_ui_spec.py docs/sdd/ui-spec.md
+```
+What the validators enforce:
+- **SDD:** no unfilled `[placeholders]` or TODO/TBD in any blueprint; `System Type:` (constitution) / `AI / Agentic Scope:` (spec) decide whether `agent-arch.md` is required; **every** `FR-`/`NFR-` has its own Given/When/Then; every requirement ID appears in `plan.md`; required section headings; `AGENTS.md` at the repo root and under 120 lines.
+- **UI:** no placeholders; required section headings; each screen defines Loading / Empty / Error / Offline; warnings for low-contrast color tokens (WCAG: 4.5:1 text, 3:1 UI) and missing wireframes.
+
+Run the validator test-suite (no dependencies):
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 ## License
 Apache-2.0

@@ -2,6 +2,7 @@
 
 ## 1. Overview & Scope
 - **Goal:** [One-sentence objective]
+- **AI / Agentic Scope:** [Yes / No]
 - **Out of Scope (Non-Goals):** [Explicit exclusions]
 - **Backward Compatibility (if Brownfield):** [Affected existing modules / migration notes]
 

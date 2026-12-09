@@ -23,8 +23,8 @@
 
 ## 2. Information Architecture & Navigation
 - **Primary Navigation:**
-  - **Desktop / Tablet (`>= 768px`):** Master-Detail Split Pane (RTL: fixed `340px` note-list sidebar at `inline-start` + fluid note editor/preview pane at `inline-end`).
-  - **Mobile (`< 768px`):** Single-pane stack; list view with Floating Action Button (`+` at bottom `inline-end`), tapping a note transitions cleanly to full-screen editor with an explicit Back button at header `inline-start`.
+  - **Desktop / Tablet (`>= 640px`):** Master-Detail Split Pane (RTL: fixed `340px` note-list sidebar at `inline-start` + fluid note editor/preview pane at `inline-end`).
+  - **Mobile (`< 640px`):** Single-pane stack; list view with Floating Action Button (`+` at bottom `inline-end`), tapping a note transitions cleanly to full-screen editor with an explicit Back button at header `inline-start`.
 - **View / Route Map:**
   - `notes` (default `/`) -> Active Notes List + Search/Tags + Editor/Markdown Preview
   - `trash` (`/trash`) -> Soft-Deleted Notes List with Restore & Delete Forever actions
@@ -53,7 +53,7 @@
   |                                                      | +------------------------+ |
   +------------------------------------------------------+----------------------------+
   ```
-- **Mobile Wireframe (`< 768px`):**
+- **Mobile Wireframe (`< 640px`):**
   ```text
   +------------------------------------------+
   | Quick Notes   [Local/Offline] [Menu/⚙]   |

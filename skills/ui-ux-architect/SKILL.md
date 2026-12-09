@@ -27,11 +27,11 @@ Consult `references/ui-ux-checklist.md` and ask the user **3–5 focused questio
 
 ### Step 2: Blueprint Generation
 Once the user replies, generate `<TARGET_DIR>/ui-spec.md` using `assets/ui-spec-template.md`. Ensure every screen explicitly defines:
-- Layout hierarchy and responsive breakpoints.
+- Layout hierarchy and responsive breakpoints (use one consistent breakpoint set everywhere in the document).
 - All **4 mandatory UI states**: `Loading` (skeletons), `Empty` (zero-data CTA), `Error` (recoverable action), and `Offline` (cached/queued badge).
 - ASCII structural wireframes for primary views.
 
 ### Step 3: Automated Validation & Approval Gate
-1. Run `python3 scripts/validate_ui_spec.py <TARGET_DIR>/ui-spec.md`
-2. Fix any reported warnings, summarize the UI architecture, and ask:
+1. Run `python3 <skill-dir>/scripts/validate_ui_spec.py <TARGET_DIR>/ui-spec.md`, where `<skill-dir>` is the directory containing this `SKILL.md` (e.g. `~/.claude/skills/ui-ux-architect`) — not a project-relative `scripts/` path. The script fails on unfilled `[placeholders]`, TODO/TBD, a missing state in **any** screen, and warns on low-contrast color tokens and missing wireframes.
+2. Fix every reported error and review each warning, summarize the UI architecture, and ask:
    *"Do you approve `ui-spec.md` to proceed with frontend component implementation?"*

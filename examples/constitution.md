@@ -1,7 +1,7 @@
 # Project Constitution: Quick Notes
 
 ## 1. Core Architectural Principles
-- **System Type:** Pure Software (Deterministic Web App) | **Graphical UI:** Yes (Progressive Web App / PWA)
+- **Project Mode:** Greenfield | **System Type:** Pure Software (Deterministic Web App) | **Graphical UI:** Yes (Progressive Web App / PWA)
 - **Architecture Style:** Local-Only, Offline-First PWA (Zero Backend, No Sign-Up)
 - **Performance & Cost Limits:** 100% free with zero external API or cloud fees; sub-100ms app launch and note-capture latency; lightweight bundle footprint.
 
