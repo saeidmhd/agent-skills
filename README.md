@@ -4,6 +4,40 @@ A modular collection of interactive **Agent Skills** designed for AI coding agen
 
 These skills enforce a disciplined **"No Code Before Spec"** engineering workflow—supporting both **Greenfield (new projects)** and **Brownfield (existing codebases & feature additions)**—guiding you step-by-step through system architecture, agentic AI workflows, threat modeling, testing strategies, and UI/UX design systems before writing implementation code.
 
+```mermaid
+flowchart TD
+    Idea(["💡 Idea or Feature Request"]) --> Discovery{"Stage 0: Codebase Discovery"}
+
+    Discovery -->|Greenfield: New Project| TargetRoot["Target: docs/sdd/"]
+    Discovery -->|Brownfield: Existing Repo| TargetFeat["Target: docs/sdd/features/feature-slug/"]
+
+    TargetRoot --> SDD
+    TargetFeat --> SDD
+
+    subgraph SDD ["1. spec-driven-architect (No Code Before Spec)"]
+        direction TB
+        S1["constitution.md — Stack & Principles"] --> S2["spec.md — Requirements, Data & APIs"]
+        S2 --> S3{"AI / Agents in Scope?"}
+        S3 -->|Yes| S3A["agent-arch.md — Topology, MCP & Evals"]
+        S3 -->|No| S4["security-test.md — Threats & Test Strategy"]
+        S3A --> S4
+        S4 --> S5["plan.md — Milestones & TDD Matrix"]
+        S5 --> S6["AGENTS.md — Coding Agent Guardrails"]
+        S6 --> ValSDD["Validate: validate_sdd.py"]
+    end
+
+    ValSDD --> UICheck{"Graphical UI in Scope?"}
+    UICheck -->|Yes| UIArch
+
+    subgraph UIArch ["2. ui-ux-architect (No UI Code Before UI Spec)"]
+        direction TB
+        U1["ui-spec.md — Tokens, Wireframes & 4 States"] --> ValUI["Validate: validate_ui_spec.py"]
+    end
+
+    UICheck -->|No| Code(["🚀 Implementation Code (TDD & Guardrails)"])
+    ValUI --> Code
+```
+
 ## Quick Installation
 
 Install all skills in your current project:
