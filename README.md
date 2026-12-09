@@ -6,8 +6,8 @@ These skills enforce a disciplined **"No Code Before Spec"** engineering workflo
 
 ```mermaid
 flowchart LR
-    Idea(["💡 Idea"]) --> Spec["📐 Spec Files (spec-driven-architect)"]
-    Spec -->|If UI| UI["🎨 UI Spec (ui-ux-architect)"]
+    Idea(["💡 Idea"]) --> Spec["📐 Spec Files"]
+    Spec -->|If UI| UI["🎨 ui-spec.md"]
     Spec -->|Validated| Code(["🚀 Code"])
     UI -->|Validated| Code
 ```
