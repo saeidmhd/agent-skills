@@ -53,5 +53,12 @@ An interactive **Product Design & Frontend UI/UX Architect** that locks down vis
 - **Mandatory 4-State Coverage:** Explicit `Loading`, `Empty`, `Error`, and `Offline` definitions for every screen.
 - **Accessibility (WCAG 2.1 AA):** Contrast ratios, minimum touch targets (`44x44px`), keyboard navigation, and reduced-motion rules.
 
+## Example Output
+
+See [`examples/`](./examples/) for a real-world blueprint suite generated for **Quick Notes** (a local-only, offline-first Persian RTL/LTR PWA built with React, TypeScript, Vite, and IndexedDB):
+- [`examples/constitution.md`](./examples/constitution.md) — Core architectural principles, client-only stack, privacy rules, and forbidden patterns.
+- [`examples/spec.md`](./examples/spec.md) — IndexedDB data models (`Note`, `BackupEnvelopeV1`), `NotesRepository` & `BroadcastChannel` contracts, `Given/When/Then` acceptance criteria (`FR-01`–`FR-08`, `NFR-01`), and failure modes.
+- [`examples/ui-spec.md`](./examples/ui-spec.md) — Warm Paper/Charcoal Light & Dark tokens, Persian RTL & `dir="auto"` typography (`Vazirmatn`), Desktop/Mobile ASCII wireframes, all 4 UI states, and WCAG 2.1 AA specs.
+
 ## License
 Apache-2.0
