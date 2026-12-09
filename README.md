@@ -12,6 +12,10 @@ flowchart LR
     UI -->|Validated| Code
 ```
 
+## Demo
+
+![Interactive SDD Interview Demo](./assets/demo.gif)
+
 ## Quick Installation
 
 Install all skills in your current project:
