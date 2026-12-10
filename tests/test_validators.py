@@ -258,5 +258,97 @@ class GuardrailCase(unittest.TestCase):
         self.assertEqual(self.run_hook("thresholds.json").returncode, 2)
 
 
+VERIFY_HOOK = os.path.join(SDD_SKILL, "assets", "hooks", "verify_on_stop.py")
+
+
+class Change2Case(unittest.TestCase):
+    """AGENTS.md read-only rule, environment/fast-gate rows, instruction-file lock and Stop hook."""
+
+    def test_templates_state_change2_rules(self):
+        for path in (os.path.join(SDD_SKILL, "assets", "agents-template.md"),
+                     os.path.join(EXAMPLES, "AGENTS.md")):
+            text = rd(path)
+            self.assertIn("AGENTS.md is read-only for you", text, path)
+            self.assertIn("Test environment", text, path)
+            self.assertIn("Fast verify gate", text, path)
+            self.assertIn("verify_on_stop.py", text, path)
+            self.assertLessEqual(len(text.splitlines()), sdd.MAX_AGENTS_LINES, path)
+
+    def setUp(self):
+        self.repo = tempfile.mkdtemp()
+        import subprocess
+        self.sp = subprocess
+        self.git("init", "-q")
+        for rel in ("AGENTS.md", ".sdd-verify-command", ".claude/settings.json", ".claude/hooks/x.py", "src/app.ts"):
+            full = os.path.join(self.repo, rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            wr(full, "x\n")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "i")
+
+    def tearDown(self):
+        shutil.rmtree(self.repo, ignore_errors=True)
+
+    def git(self, *args):
+        self.sp.run(["git", *args], cwd=self.repo, check=True, capture_output=True)
+
+    def run_edit_hook(self, rel, env=None):
+        import json
+        payload = json.dumps({"cwd": self.repo, "tool_input": {"file_path": os.path.join(self.repo, rel)}})
+        e = {k: v for k, v in os.environ.items() if k != "SDD_ALLOW_TEST_EDITS"}
+        e.update(env or {})
+        return self.sp.run(["python3", HOOK], input=payload, capture_output=True, text=True, env=e)
+
+    def run_stop(self, command=None, active=False, env=None):
+        import json
+        if command is not None:
+            wr(os.path.join(self.repo, ".sdd-verify-command"), "# gate\n" + command + "\n")
+        e = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        e.update(env or {})
+        payload = json.dumps({"cwd": self.repo, "stop_hook_active": active})
+        return self.sp.run(["python3", VERIFY_HOOK], input=payload, capture_output=True, text=True, env=e)
+
+    # ---- instruction-file lock ----------------------------------------------
+    def test_committed_instruction_files_are_blocked(self):
+        for rel in ("AGENTS.md", ".sdd-verify-command", ".claude/settings.json", ".claude/hooks/x.py"):
+            r = self.run_edit_hook(rel)
+            self.assertEqual(r.returncode, 2, rel)
+            self.assertIn("final report", r.stderr, rel)
+
+    def test_instruction_override_and_untracked(self):
+        self.assertEqual(self.run_edit_hook("AGENTS.md", env={"SDD_ALLOW_TEST_EDITS": "1"}).returncode, 0)
+        wr(os.path.join(self.repo, "CLAUDE.md"), "new\n")
+        self.assertEqual(self.run_edit_hook("CLAUDE.md").returncode, 0)
+
+    def test_regular_source_still_editable(self):
+        self.assertEqual(self.run_edit_hook("src/app.ts").returncode, 0)
+
+    # ---- Stop hook ------------------------------------------------------------
+    def test_stop_without_gate_file_allows(self):
+        os.remove(os.path.join(self.repo, ".sdd-verify-command"))
+        self.assertEqual(self.run_stop().returncode, 0)
+
+    def test_stop_passing_gate_allows(self):
+        self.assertEqual(self.run_stop('python3 -c "print(1)"').returncode, 0)
+
+    def test_stop_failing_gate_blocks_with_output_tail(self):
+        r = self.run_stop('python3 -c "import sys; print(\'boom-marker\'); sys.exit(3)"')
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("FAILED (exit 3)", r.stderr)
+        self.assertIn("boom-marker", r.stderr)
+
+    def test_stop_loop_guard_allows_second_attempt(self):
+        self.assertEqual(self.run_stop('python3 -c "import sys; sys.exit(1)"', active=True).returncode, 0)
+
+    def test_stop_timeout_blocks(self):
+        r = self.run_stop('python3 -c "import time; time.sleep(5)"', env={"SDD_VERIFY_TIMEOUT": "1"})
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("timed out", r.stderr)
+
+    def test_stop_comments_only_file_allows(self):
+        wr(os.path.join(self.repo, ".sdd-verify-command"), "# nothing configured yet\n")
+        self.assertEqual(self.run_stop().returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

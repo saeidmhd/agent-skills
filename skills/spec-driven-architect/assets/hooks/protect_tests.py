@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Anti-tamper hook: lock *committed* test files against agent edits.
+"""Anti-tamper hook: lock *committed* test files and agent-instruction files against agent edits.
 
-Why: coding agents under pressure to get a green run sometimes loosen thresholds,
-rewrite assertions, delete tests or stub the code under test. A written rule can be
-ignored; a hook cannot.
+Why: coding agents under pressure to get a green run sometimes loosen thresholds, rewrite
+assertions, delete tests, stub the code under test, edit their own AGENTS.md, or even switch
+off the hooks that guard them. A written rule can be ignored; a hook cannot.
+
+Locked once committed in git:
+  * tests/config:  tests dirs, *.spec.* / *.test.*, snapshots, vitest/jest/playwright config,
+                   pytest.ini, .coveragerc, conftest.py, ...
+  * instructions:  AGENTS.md, CLAUDE.md, .sdd-verify-command, .claude/hooks/*, .claude/settings*.json
 
 Behavior
-  * Creating a NEW test file is allowed (so the agent can still do TDD).
-  * Editing a test/config file that is already committed in git is BLOCKED (exit 2).
+  * Creating a NEW file is allowed (so the agent can still do TDD).
+  * Editing a locked file that is already committed in git is BLOCKED (exit 2).
   * Everything else is allowed. Not a git repo / malformed input => allowed (never breaks a session).
-  * Human override: run the session with SDD_ALLOW_TEST_EDITS=1.
+  * Human override: start the session (or the single edit) with SDD_ALLOW_TEST_EDITS=1.
   * Extra project-specific patterns: one regex per line in `.sdd-protected-paths` at the repo root.
 
-Workflow that fits: write the failing tests -> COMMIT them -> let the agent implement.
+Workflow that fits: write failing tests -> COMMIT them (plus AGENTS.md, hooks, settings) -> let the agent implement.
 
 Install (Claude Code): copy this file to .claude/hooks/protect_tests.py and add to .claude/settings.json:
 
@@ -36,7 +41,7 @@ import re
 import subprocess
 import sys
 
-PROTECTED = [
+TEST_PATTERNS = [
     r"(^|/)(tests?|__tests__|e2e|__snapshots__)/",
     r"\.(spec|test)\.[A-Za-z0-9]+$",
     r"(^|/)test_[^/]+\.py$",
@@ -44,6 +49,12 @@ PROTECTED = [
     r"\.snap$",
     r"(^|/)(vitest|jest|playwright|cypress|karma)\.config\.[A-Za-z]+$",
     r"(^|/)(pytest\.ini|tox\.ini|\.coveragerc|conftest\.py)$",
+]
+INSTRUCTION_PATTERNS = [
+    r"(^|/)(AGENTS|CLAUDE)\.md$",
+    r"(^|/)\.sdd-verify-command$",
+    r"(^|/)\.claude/hooks/",
+    r"(^|/)\.claude/settings(\.local)?\.json$",
 ]
 
 
@@ -74,23 +85,32 @@ def main():
     root = top.stdout.strip()
     rel = os.path.relpath(abspath, root).replace(os.sep, "/")
 
-    patterns = list(PROTECTED)
+    tests = list(TEST_PATTERNS)
     extra = os.path.join(root, ".sdd-protected-paths")
     if os.path.isfile(extra):
         with open(extra, encoding="utf-8") as f:
-            patterns += [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
-    if not any(re.search(p, rel) for p in patterns):
+            tests += [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
+    is_instruction = any(re.search(p, rel) for p in INSTRUCTION_PATTERNS)
+    is_test = any(re.search(p, rel) for p in tests)
+    if not (is_instruction or is_test):
         return 0
 
     tracked = git(["ls-files", "--error-unmatch", "--", rel], root)
     if tracked is None or tracked.returncode != 0:  # untracked = written this session: allowed
         return 0
-    sys.stderr.write(
-        f"BLOCKED: '{rel}' is a committed test/config file and is locked.\n"
-        "Do not edit tests, snapshots, thresholds or test config to make a run pass. "
-        "If the test looks wrong, stop and explain why to the user with evidence. "
-        "(Human override: SDD_ALLOW_TEST_EDITS=1.)\n"
-    )
+    if is_instruction:
+        sys.stderr.write(
+            f"BLOCKED: '{rel}' is an agent-instruction/enforcement file and is locked.\n"
+            "Do not edit it yourself. Put the proposed change in your final report so the human can "
+            "apply it. (Human override: SDD_ALLOW_TEST_EDITS=1.)\n"
+        )
+    else:
+        sys.stderr.write(
+            f"BLOCKED: '{rel}' is a committed test/config file and is locked.\n"
+            "Do not edit tests, snapshots, thresholds or test config to make a run pass. "
+            "If the test looks wrong, stop and explain why to the user with evidence. "
+            "(Human override: SDD_ALLOW_TEST_EDITS=1.)\n"
+        )
     return 2
 
 

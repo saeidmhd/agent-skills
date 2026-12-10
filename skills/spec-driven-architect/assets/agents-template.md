@@ -17,6 +17,8 @@
 | Lint / typecheck | `[lint command]` |
 | Unit + integration tests | `[test command]` |
 | E2E / evals | `[e2e or eval command]` |
+| Test environment (start / seed) | `[command that starts what tests need, e.g. emulator, DB container, dev server]` |
+| Fast verify gate | `[lint + typecheck + unit tests as ONE command]` |
 
 ## Spec-Driven Workflow
 - Do not write implementation code for a requirement until its `FR-`/`NFR-` entry exists in the relevant `spec.md`.
@@ -30,12 +32,15 @@
 - **Secrets:** never hardcode or commit secrets; use environment bindings.
 - **Tests are locked:** Never edit, delete, skip, or weaken an existing test, assertion, snapshot, tolerance, or coverage threshold to get a green run. If a test looks wrong, stop and report why with evidence; changing it needs explicit human approval. You may add new tests for the requirement you are implementing.
 - **No fake success:** Never hardcode expected outputs, stub the code under test, delete or bypass source files, or disable lint/typecheck/coverage to pass checks. "Done" means every command above passes on real behavior.
+- **AGENTS.md is read-only for you:** Never edit `AGENTS.md`, `CLAUDE.md`, hook scripts or agent settings yourself. If a rule is wrong or missing, put the proposed change in your final report for the human to apply.
+- **Test environment:** Before running integration/E2E/UI tests, start the environment with the command above. Never skip a test or report it as passing because the environment is down — start it, or report the blocker.
 - **Protected paths:** [test and config paths locked against edits, e.g. `tests/`, `**/*.spec.*`, `__snapshots__/`, coverage config]
 
 ## Enforcement (recommended)
 Written rules can be ignored; hooks cannot.
-- Commit the failing tests first, then let the agent implement. Install `.claude/hooks/protect_tests.py` (Claude Code `PreToolUse` hook) to block edits to *committed* test files; new test files stay allowed. Human override: `SDD_ALLOW_TEST_EDITS=1`.
-- The hook covers file-edit tools only. Also review diffs of protected paths in CI / code review.
+- `protect_tests.py` (`PreToolUse`): blocks edits to *committed* test/config files, `AGENTS.md`/`CLAUDE.md`, `.sdd-verify-command` and `.claude/` hooks + settings; new files stay allowed. Commit the failing tests and these files first. Human override: `SDD_ALLOW_TEST_EDITS=1`.
+- `verify_on_stop.py` (`Stop`): runs the *Fast verify gate* (stored in `.sdd-verify-command`) and refuses "done" while it fails; it lets the agent stop on the second attempt so a broken gate cannot trap a session.
+- Hooks cover file-edit tools and session end only. Also review diffs of protected paths in CI / code review.
 
 ## Definition of Done
 - All commands above pass locally.
