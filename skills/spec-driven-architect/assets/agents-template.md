@@ -28,6 +28,14 @@
 - **Forbidden:** [e.g. new dependencies without approval, network calls with user data]
 - **Conventions:** [naming, error handling, CSS logical properties, etc.]
 - **Secrets:** never hardcode or commit secrets; use environment bindings.
+- **Tests are locked:** Never edit, delete, skip, or weaken an existing test, assertion, snapshot, tolerance, or coverage threshold to get a green run. If a test looks wrong, stop and report why with evidence; changing it needs explicit human approval. You may add new tests for the requirement you are implementing.
+- **No fake success:** Never hardcode expected outputs, stub the code under test, delete or bypass source files, or disable lint/typecheck/coverage to pass checks. "Done" means every command above passes on real behavior.
+- **Protected paths:** [test and config paths locked against edits, e.g. `tests/`, `**/*.spec.*`, `__snapshots__/`, coverage config]
+
+## Enforcement (recommended)
+Written rules can be ignored; hooks cannot.
+- Commit the failing tests first, then let the agent implement. Install `.claude/hooks/protect_tests.py` (Claude Code `PreToolUse` hook) to block edits to *committed* test files; new test files stay allowed. Human override: `SDD_ALLOW_TEST_EDITS=1`.
+- The hook covers file-edit tools only. Also review diffs of protected paths in CI / code review.
 
 ## Definition of Done
 - All commands above pass locally.

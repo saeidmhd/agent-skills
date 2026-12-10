@@ -188,5 +188,75 @@ class UiCase(unittest.TestCase):
         self.assertEqual([w for w in warnings if "contrast" in w], [])
 
 
+HOOK = os.path.join(SDD_SKILL, "assets", "hooks", "protect_tests.py")
+
+
+class GuardrailCase(unittest.TestCase):
+    """The anti-cheat rules in the AGENTS.md template/example and the protect_tests hook."""
+
+    def test_agents_files_state_the_anti_cheat_rules(self):
+        for path in (os.path.join(SDD_SKILL, "assets", "agents-template.md"),
+                     os.path.join(EXAMPLES, "AGENTS.md")):
+            text = rd(path)
+            self.assertIn("Tests are locked", text, path)
+            self.assertIn("No fake success", text, path)
+            self.assertIn("Protected paths", text, path)
+            self.assertLessEqual(len(text.splitlines()), sdd.MAX_AGENTS_LINES, path)
+
+    # ---- hook behavior ---------------------------------------------------
+    def setUp(self):
+        self.repo = tempfile.mkdtemp()
+        self.git("init", "-q")
+        os.makedirs(os.path.join(self.repo, "tests"))
+        os.makedirs(os.path.join(self.repo, "src"))
+        for rel in ("tests/a.spec.ts", "src/app.ts", "thresholds.json"):
+            wr(os.path.join(self.repo, rel), "x\n")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                 "commit", "-q", "-m", "init")
+
+    def tearDown(self):
+        shutil.rmtree(self.repo, ignore_errors=True)
+
+    def git(self, *args):
+        import subprocess
+        subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True)
+
+    def run_hook(self, rel, stdin=None, env=None):
+        import json
+        import subprocess
+        payload = stdin if stdin is not None else json.dumps(
+            {"tool_name": "Edit", "cwd": self.repo, "tool_input": {"file_path": os.path.join(self.repo, rel)}})
+        e = {k: v for k, v in os.environ.items() if k != "SDD_ALLOW_TEST_EDITS"}
+        e.update(env or {})
+        return subprocess.run(["python3", HOOK], input=payload, capture_output=True, text=True, env=e)
+
+    def test_committed_test_file_is_blocked(self):
+        r = self.run_hook("tests/a.spec.ts")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("BLOCKED", r.stderr)
+
+    def test_new_untracked_test_file_is_allowed(self):
+        wr(os.path.join(self.repo, "tests", "new.spec.ts"), "y\n")
+        self.assertEqual(self.run_hook("tests/new.spec.ts").returncode, 0)
+
+    def test_nonexistent_path_is_allowed(self):
+        self.assertEqual(self.run_hook("tests/brand-new.spec.ts").returncode, 0)
+
+    def test_committed_non_test_file_is_allowed(self):
+        self.assertEqual(self.run_hook("src/app.ts").returncode, 0)
+
+    def test_human_override_env_var(self):
+        self.assertEqual(self.run_hook("tests/a.spec.ts", env={"SDD_ALLOW_TEST_EDITS": "1"}).returncode, 0)
+
+    def test_malformed_input_never_breaks_the_session(self):
+        self.assertEqual(self.run_hook("tests/a.spec.ts", stdin="not json").returncode, 0)
+
+    def test_extra_patterns_file(self):
+        self.assertEqual(self.run_hook("thresholds.json").returncode, 0)
+        wr(os.path.join(self.repo, ".sdd-protected-paths"), "# project thresholds\nthresholds\\.json$\n")
+        self.assertEqual(self.run_hook("thresholds.json").returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

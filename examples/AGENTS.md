@@ -28,6 +28,13 @@
 - Use CSS Logical Properties only (`inline-start`/`inline-end`); never `left`/`right` for layout.
 - Render Markdown only through the sanitizer in `src/core`; never use `dangerouslySetInnerHTML` elsewhere.
 - Do not store notes in `localStorage`; `sessionStorage` is allowed only for the crash-recovery draft key.
+- **Tests are locked:** never edit, delete, skip or weaken an existing test, snapshot, tolerance or coverage threshold (e.g. the 85% `src/core` gate, the axe 0-violations gate) to get green. If a test looks wrong, stop and report why; changes need explicit human approval. New tests for the current requirement are fine.
+- **No fake success:** no hardcoded expected outputs, no stubbing the code under test, no disabling lint/typecheck/coverage.
+- **Protected paths:** `tests/`, `**/*.spec.*`, `vitest.config.ts`, `playwright.config.ts`.
+
+## Enforcement
+- Commit failing tests first; `.claude/hooks/protect_tests.py` (PreToolUse hook) then blocks edits to committed tests. Override: `SDD_ALLOW_TEST_EDITS=1`.
+- The hook covers file-edit tools only; review diffs of protected paths in CI.
 
 ## Definition of Done
 - Lint, typecheck, unit/integration and e2e all pass; axe reports 0 serious/critical issues.
