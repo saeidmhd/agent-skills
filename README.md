@@ -1,8 +1,13 @@
 # Agent Skills — Spec-Driven & UI/UX Architecture Suite
 
+[![tests](https://github.com/saeidmhd/agent-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/saeidmhd/agent-skills/actions/workflows/tests.yml)
+[![skills.sh](https://skills.sh/b/saeidmhd/agent-skills)](https://skills.sh/saeidmhd/agent-skills)
+
+**AI coding agents don't fail because they can't write code. They fail because they start too early.**
+
 A modular collection of interactive **Agent Skills** designed for AI coding agents (**Claude Code**, **Google Antigravity**, **Codex**, and any [skills.sh](https://skills.sh)-compatible harness).
 
-These skills enforce a disciplined **"No Code Before Spec"** engineering workflow—supporting both **Greenfield (new projects)** and **Brownfield (existing codebases & feature additions)**—guiding you step-by-step through system architecture, agentic AI workflows, threat modeling, testing strategies, and UI/UX design systems before writing implementation code.
+These skills guide your agent through a **"No Code Before Spec"** engineering workflow—supporting both **Greenfield (new projects)** and **Brownfield (existing codebases & feature additions)**, step by step through system architecture, agentic AI workflows, threat modeling, testing strategies, and UI/UX design systems before writing implementation code.
 
 ```mermaid
 flowchart LR
@@ -34,6 +39,18 @@ npx skills add saeidmhd/agent-skills --skill spec-driven-architect
 npx skills add saeidmhd/agent-skills --skill ui-ux-architect
 ```
 
+## Usage
+
+**Requirements:** Node.js (for `npx`) and Python 3 (for the validators).
+
+After installing, open your agent in your project and ask, for example:
+
+- *"Use spec-driven-architect to plan a habit tracker app."*
+- *"Use spec-driven-architect to add CSV export to this project."*
+- *"Use ui-ux-architect to design the settings screen."*
+
+The agent asks a few questions, writes one document at a time, and waits for your approval.
+
 ## Available Skills
 
 ### 1. `spec-driven-architect`
@@ -47,7 +64,12 @@ Blueprints produced:
 3. **`agent-arch.md`** — *(Conditional — AI/Agentic projects)* Multi-agent topology, MCP tools, Human-in-the-Loop (HITL) gates, memory/RAG, and eval metrics.
 4. **`security-test.md`** — Threat modeling (STRIDE / OWASP Top 10 for Web & LLMs), abuse-case mitigations, and multi-layer testing pyramid.
 5. **`plan.md`** — Phased delivery milestones, directory structure, and TDD verification matrix.
-6. **`AGENTS.md`** — Lightweight (<120 lines) operational guardrails and CLI commands for autonomous coding agents. Written to the **repository root**, where Codex and other harnesses load it automatically. Claude Code does too when there is no `CLAUDE.md`; otherwise the skill adds an `@AGENTS.md` import. An existing `AGENTS.md` is updated (a `Spec-Driven Workflow` section between `<!-- sdd:start -->` / `<!-- sdd:end -->`), never overwritten.
+6. **`AGENTS.md`** — Short (<120 lines) guardrails and CLI commands for coding agents, written to the repository root.
+
+**How `AGENTS.md` is loaded:**
+- Codex and other compatible harnesses load it automatically. So does Claude Code when there is no `CLAUDE.md`.
+- If a `CLAUDE.md` exists, the skill asks to add an `@AGENTS.md` import to it.
+- An existing `AGENTS.md` is never overwritten. The skill only adds or updates a section between `<!-- sdd:start -->` and `<!-- sdd:end -->`.
 
 ### 2. `ui-ux-architect`
 An interactive **Product Design & Frontend UI/UX Architect** that locks down visual systems and interaction states inside `docs/sdd/ui-spec.md` (or `docs/sdd/features/<feature-slug>/ui-spec.md` for brownfield features):
@@ -59,7 +81,7 @@ An interactive **Product Design & Frontend UI/UX Architect** that locks down vis
 
 ## Example Output
 
-See [`examples/`](./examples/) for a real-world blueprint suite generated for **Quick Notes** (a local-only, offline-first Persian RTL/LTR PWA built with React, TypeScript, Vite, and IndexedDB):
+See [`examples/`](./examples/) for a complete sample blueprint suite for **Quick Notes** (a local-only, offline-first Persian RTL/LTR PWA built with React, TypeScript, Vite, and IndexedDB):
 - [`examples/constitution.md`](./examples/constitution.md) — Core architectural principles, client-only stack, privacy rules, and forbidden patterns.
 - [`examples/spec.md`](./examples/spec.md) — IndexedDB data models (`Note`, `BackupEnvelopeV1`), `NotesRepository` & `BroadcastChannel` contracts, `Given/When/Then` acceptance criteria (`FR-01`–`FR-08`, `NFR-01`), and failure modes.
 - [`examples/security-test.md`](./examples/security-test.md) — STRIDE-style abuse cases `SEC-01`–`SEC-06` (Markdown XSS, hostile backup files, CSP, cross-tab messages, SW cache) mapped to concrete tests and CI gates.
@@ -73,11 +95,24 @@ Each skill ships a validator. Run it with a path relative to the **skill directo
 python3 <skill-dir>/scripts/validate_sdd.py docs/sdd            # or docs/sdd/features/<slug>
 python3 <skill-dir>/scripts/validate_ui_spec.py docs/sdd/ui-spec.md
 ```
-What the validators enforce:
-- **SDD:** no unfilled `[placeholders]` or TODO/TBD; a valid `System Type:` (constitution) and `AI / Agentic Scope:` (spec), which decide whether `agent-arch.md` is required; **every** `FR-`/`NFR-` has its own Given/When/Then and appears in the TDD Verification Matrix of `plan.md`; required section headings; `AGENTS.md` at the repo root and under 120 lines (only the delimited section for a pre-existing file). Warns about unapproved `Draft` blueprints and a `CLAUDE.md` that does not import `AGENTS.md`.
-- **UI:** no placeholders; required section headings; each screen has a labelled, non-empty Loading / Empty / Error / Offline definition; warnings for low contrast against `surface-canvas` (4.5:1 for `text-*` and `status-*`, 3:1 for other tokens), unreadable token tables, missing wireframes and `Draft` status.
+### What the validators check
+
+**SDD (`validate_sdd.py`)**
+- No unfilled `[placeholders]` or TODO/TBD.
+- Valid `System Type:` and `AI / Agentic Scope:` values, which decide whether `agent-arch.md` is required.
+- Every `FR-`/`NFR-` has its own Given/When/Then and a row in the TDD Verification Matrix.
+- Required section headings.
+- `AGENTS.md` at the repository root, under 120 lines (for an existing file, only the marked section counts).
+- Warnings for `Draft` blueprints and a `CLAUDE.md` that does not import `AGENTS.md`.
+
+**UI (`validate_ui_spec.py`)**
+- No placeholders, and all required section headings.
+- A non-empty Loading / Empty / Error / Offline definition for every screen.
+- Warnings for low color contrast, unreadable token tables, missing wireframes and `Draft` status.
 
 Section headings, field labels and state names must stay in English; body text can be in any language.
+
+> The validators check document structure, not the quality of your decisions. Review each blueprint yourself.
 
 Run the validator test-suite (no dependencies):
 ```bash
