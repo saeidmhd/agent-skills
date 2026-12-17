@@ -1,5 +1,7 @@
 # UI/UX & Design System Specification: Quick Notes
 
+> **Status:** Approved
+
 ## 1. Design Tokens & Visual Foundation
 - **Design System / Base:** Custom Warm Minimalist Paper-Note system built with CSS Custom Properties and CSS Logical Properties (zero runtime CSS-in-JS overhead).
 - **Theme Support:** Light (Warm Paper), Dark (Deep Charcoal), and Auto (`prefers-color-scheme`) toggleable in header/settings and persisted locally.

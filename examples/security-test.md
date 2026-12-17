@@ -1,5 +1,7 @@
 # Security Architecture & Verification Strategy: Quick Notes
 
+> **Status:** Approved
+
 ## 1. Threat Model & Trust Boundaries
 - **Trust Boundaries:**
   - User-authored Markdown → renderer (untrusted content crossing into the DOM).
@@ -17,7 +19,7 @@
 | SEC-03 | Data exfiltration or tracking via third-party scripts/fonts | Zero external origins; fonts bundled locally; CSP as above | CI check: built output references no external origins; CSP meta present |
 | SEC-04 | Spoofed or malformed `BroadcastChannel` messages from another same-origin context | Messages carry only ids/types (never note content); receivers validate shape and re-read from IndexedDB | Unit: invalid messages ignored; integration: forged payload cannot alter data |
 | SEC-05 | Stale or poisoned Service Worker cache serving old/modified assets | Hashed asset filenames, versioned precache, controlled update flow | E2E: new build replaces old cache; old cache purged |
-| SEC-06 | Remnants of deleted notes (drafts left in `sessionStorage`, trash not purged) | `hardDelete` removes the record and any draft key for that id | Integration: after "Delete Forever" no copy remains in IndexedDB or `sessionStorage` |
+| SEC-06 | Remnants of deleted notes (drafts left in `localStorage`, trash not purged) | `hardDelete` removes the record and any draft key for that id | Integration: after "Delete Forever" no copy remains in IndexedDB or `localStorage` |
 
 ## 3. Multi-Layer Testing Pyramid
 - **Unit Tests:** Vitest; `NotesRepository`, backup validator, tag normalizer, Markdown sanitizer. Threshold: >= 85% line coverage on `src/core/**`.

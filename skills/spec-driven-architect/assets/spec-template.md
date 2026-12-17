@@ -1,5 +1,7 @@
 # Technical Specification: [Project or Feature Name]
 
+> **Status:** Draft
+
 ## 1. Overview & Scope
 - **Goal:** [One-sentence objective]
 - **AI / Agentic Scope:** [Yes / No]

@@ -1,5 +1,7 @@
 # Project Constitution: [Project Name]
 
+> **Status:** Draft
+
 ## 1. Core Architectural Principles
 - **Project Mode:** [Greenfield / Brownfield] | **System Type:** [Pure Software / Agentic AI / Hybrid] | **Graphical UI:** [Yes / No]
 - **Architecture Style:** [e.g., Offline-First / Serverless / Modular Monolith / Multi-Agent]

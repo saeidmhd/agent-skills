@@ -47,7 +47,7 @@ Blueprints produced:
 3. **`agent-arch.md`** — *(Conditional — AI/Agentic projects)* Multi-agent topology, MCP tools, Human-in-the-Loop (HITL) gates, memory/RAG, and eval metrics.
 4. **`security-test.md`** — Threat modeling (STRIDE / OWASP Top 10 for Web & LLMs), abuse-case mitigations, and multi-layer testing pyramid.
 5. **`plan.md`** — Phased delivery milestones, directory structure, and TDD verification matrix.
-6. **`AGENTS.md`** — Lightweight (<120 lines) operational guardrails and CLI commands for autonomous coding agents. Written to the **repository root** so Claude Code / Codex load it automatically; an existing `AGENTS.md` is updated (a delimited `Spec-Driven Workflow` section), never overwritten.
+6. **`AGENTS.md`** — Lightweight (<120 lines) operational guardrails and CLI commands for autonomous coding agents. Written to the **repository root**, where Codex and other harnesses load it automatically. Claude Code does too when there is no `CLAUDE.md`; otherwise the skill adds an `@AGENTS.md` import. An existing `AGENTS.md` is updated (a `Spec-Driven Workflow` section between `<!-- sdd:start -->` / `<!-- sdd:end -->`), never overwritten.
 
 ### 2. `ui-ux-architect`
 An interactive **Product Design & Frontend UI/UX Architect** that locks down visual systems and interaction states inside `docs/sdd/ui-spec.md` (or `docs/sdd/features/<feature-slug>/ui-spec.md` for brownfield features):
@@ -74,8 +74,10 @@ python3 <skill-dir>/scripts/validate_sdd.py docs/sdd            # or docs/sdd/fe
 python3 <skill-dir>/scripts/validate_ui_spec.py docs/sdd/ui-spec.md
 ```
 What the validators enforce:
-- **SDD:** no unfilled `[placeholders]` or TODO/TBD in any blueprint; `System Type:` (constitution) / `AI / Agentic Scope:` (spec) decide whether `agent-arch.md` is required; **every** `FR-`/`NFR-` has its own Given/When/Then; every requirement ID appears in `plan.md`; required section headings; `AGENTS.md` at the repo root and under 120 lines.
-- **UI:** no placeholders; required section headings; each screen defines Loading / Empty / Error / Offline; warnings for low-contrast color tokens (WCAG: 4.5:1 text, 3:1 UI) and missing wireframes.
+- **SDD:** no unfilled `[placeholders]` or TODO/TBD; a valid `System Type:` (constitution) and `AI / Agentic Scope:` (spec), which decide whether `agent-arch.md` is required; **every** `FR-`/`NFR-` has its own Given/When/Then and appears in the TDD Verification Matrix of `plan.md`; required section headings; `AGENTS.md` at the repo root and under 120 lines (only the delimited section for a pre-existing file). Warns about unapproved `Draft` blueprints and a `CLAUDE.md` that does not import `AGENTS.md`.
+- **UI:** no placeholders; required section headings; each screen has a labelled, non-empty Loading / Empty / Error / Offline definition; warnings for low contrast against `surface-canvas` (4.5:1 for `text-*` and `status-*`, 3:1 for other tokens), unreadable token tables, missing wireframes and `Draft` status.
+
+Section headings, field labels and state names must stay in English; body text can be in any language.
 
 Run the validator test-suite (no dependencies):
 ```bash

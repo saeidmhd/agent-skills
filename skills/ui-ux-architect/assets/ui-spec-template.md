@@ -1,5 +1,7 @@
 # UI/UX & Design System Specification: [Project or Feature Name]
 
+> **Status:** Draft
+
 ## 1. Design Tokens & Visual Foundation
 - **Design System / Base:** [e.g., Material 3 / Custom Tailwind / Existing Repo Theme]
 - **Theme Support:** [Light / Dark / Auto]

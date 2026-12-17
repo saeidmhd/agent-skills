@@ -1,5 +1,7 @@
 # Implementation Plan: Quick Notes
 
+> **Status:** Approved
+
 ## 1. Directory Structure / Affected Modules
 ```text
 src/

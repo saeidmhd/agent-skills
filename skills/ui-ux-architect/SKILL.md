@@ -31,6 +31,8 @@ Once the user replies, generate `<TARGET_DIR>/ui-spec.md` using `assets/ui-spec-
 - All **4 mandatory UI states**: `Loading` (skeletons), `Empty` (zero-data CTA), `Error` (recoverable action), and `Offline` (cached/queued badge).
 - ASCII structural wireframes for primary views.
 
+**Language and status:** Write the content in the user's language, but keep section headings, `Screen N`, the state labels (`Loading`, `Empty`, `Error`, `Offline`), token names and `Status:` in English, because the validator matches them. Define each state as its own item (`- **Loading:** ...`). Keep `> **Status:** Draft` until the user approves, then change it to `Approved`. If an existing `ui-spec.md` is still `Draft`, show it for approval instead of regenerating it.
+
 ### Step 3: Automated Validation & Approval Gate
 1. Run `python3 <skill-dir>/scripts/validate_ui_spec.py <TARGET_DIR>/ui-spec.md`, where `<skill-dir>` is the directory containing this `SKILL.md` (e.g. `~/.claude/skills/ui-ux-architect`) — not a project-relative `scripts/` path. The script fails on unfilled `[placeholders]`, TODO/TBD, a missing state in **any** screen, and warns on low-contrast color tokens and missing wireframes.
 2. Fix every reported error and review each warning, summarize the UI architecture, and ask:

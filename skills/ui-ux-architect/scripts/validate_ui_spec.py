@@ -19,7 +19,10 @@ FENCE_RE = re.compile(r"(```|~~~).*?\1", re.S)
 HEADING_RE = re.compile(r"(?m)^(#{1,6})\s+(.*?)\s*$")
 UNRESOLVED_RE = re.compile(r"\b(TODO|TBD)\b")
 PLACEHOLDER_RE = re.compile(r"(?<![\w\]\)])\[(?=[^\]\n]*[A-Za-z])[^\]\n]{2,}\](?![(:])")
-TOKEN_ROW_RE = re.compile(r"\|\s*`([a-z0-9-]+)`\s*\|\s*`(#[0-9A-Fa-f]{6})`\s*\|\s*`(#[0-9A-Fa-f]{6})`")
+HEX = r"`?(#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})(?![0-9A-Fa-f]))`?"
+TOKEN_ROW_RE = re.compile(rf"(?m)^[ \t]*\|\s*`?([a-z][a-z0-9-]*)`?\s*\|\s*{HEX}[^|\n]*\|\s*{HEX}")
+STATUS_DRAFT_RE = re.compile(r"(?m)^[>\s*-]*\**Status:\**\s*Draft\b", re.I)
+EMPTY_VALUES = {"", "-", "—", "n/a", "na", "none"}
 
 
 def _luminance(hex_color):
@@ -27,6 +30,8 @@ def _luminance(hex_color):
         c = c / 255
         return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
     h = hex_color.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
     r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
     return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b)
 
@@ -56,15 +61,44 @@ def screen_blocks(raw):
     return blocks
 
 
+def defines_state(body, state):
+    """True if `body` has a labelled, non-empty definition of `state`.
+
+    Accepts a list item (`- **Loading:** ...`, optionally with the text on
+    indented lines below) or a table row (`| Loading | ... |`).
+    """
+    lines = body.splitlines()
+    item = re.compile(rf"^([ \t]*)[-*+][ \t]+(?:\*\*|__)?{state}(?:\*\*|__)?[ \t]*:(?:\*\*|__)?(.*)$", re.I)
+    row = re.compile(rf"^[ \t]*\|\s*(?:\*\*)?{state}(?:\*\*)?\s*\|([^|]*)", re.I)
+    for i, line in enumerate(lines):
+        m = item.match(line)
+        if m:
+            value = m.group(2).strip()
+            if not value and i + 1 < len(lines):
+                nxt = lines[i + 1]
+                if len(nxt) - len(nxt.lstrip()) > len(m.group(1)):
+                    value = nxt.strip(" \t-*+")
+        else:
+            m = row.match(line)
+            if not m:
+                continue
+            value = m.group(1).strip()
+        if value.lower().rstrip(".") not in EMPTY_VALUES:
+            return True
+    return False
+
+
 def check_tokens(raw, warnings):
     rows = {n: (l, d) for n, l, d in TOKEN_ROW_RE.findall(raw)}
     canvas = rows.get("surface-canvas")
     if not canvas:
+        warnings.append("Contrast was not checked: no `surface-canvas` row with light and dark hex values.")
         return
     for name, (light, dark) in rows.items():
         if name.startswith(("surface-", "border-")):
             continue
-        need = 4.5 if name.startswith("text-") else 3.0
+        # status-* colors are routinely used as text, so they get the text threshold.
+        need = 4.5 if name.startswith(("text-", "status-")) else 3.0
         for mode, color, bg in (("light", light, canvas[0]), ("dark", dark, canvas[1])):
             ratio = contrast(color, bg)
             if ratio < need:
@@ -97,11 +131,13 @@ def collect(filepath):
     for title, body in screens:
         body_nocode = FENCE_RE.sub("", body)
         for state in MANDATORY_STATES:
-            if not re.search(rf"\b{state}\b", body_nocode, re.I):
-                errors.append(f"'{title}' is missing the {state} state.")
+            if not defines_state(body_nocode, state):
+                errors.append(f"'{title}' is missing the {state} state (expected '- **{state}:** ...').")
         if not FENCE_RE.search(body):
             warnings.append(f"'{title}' has no ASCII wireframe block.")
 
+    if STATUS_DRAFT_RE.search(clean):
+        warnings.append("ui-spec.md is still marked 'Status: Draft' (not approved).")
     check_tokens(raw, warnings)
     return errors, warnings
 

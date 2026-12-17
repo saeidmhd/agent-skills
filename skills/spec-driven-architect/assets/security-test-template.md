@@ -1,5 +1,7 @@
 # Security Architecture & Verification Strategy: [Project or Feature Name]
 
+> **Status:** Draft
+
 ## 1. Threat Model & Trust Boundaries
 - **Trust Boundaries:** [e.g., Client <-> Edge Worker <-> Database / LLM]
 - **Authentication & Access Control:** [Auth mechanism & RBAC/RLS rules]

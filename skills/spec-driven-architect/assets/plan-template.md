@@ -1,5 +1,7 @@
 # Implementation Plan: [Project or Feature Name]
 
+> **Status:** Draft
+
 ## 1. Directory Structure / Affected Modules
 ```text
 src/

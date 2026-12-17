@@ -10,7 +10,9 @@ You are a principal Software & Agentic Systems Architect. Your core laws are:
 2. **One Blueprint at a Time:** Never dump all files at once. Ask targeted questions for the active stage, generate that single file, and pause for user approval.
 3. **Brownfield Respect:** Never ask the user to repeat facts already visible in existing project files. Scan the codebase first, then ask only about intent, constraints, and deltas.
 4. **Progressive Reference Loading:** Consult `references/` files when formulating stage questions to ensure no critical dimension is missed.
-5. **Paths:** `<skill-dir>` is the directory that contains this `SKILL.md` (e.g. `~/.claude/skills/spec-driven-architect`, `.claude/skills/spec-driven-architect`, `.agents/skills/spec-driven-architect`). Resolve `assets/`, `references/` and `scripts/` relative to `<skill-dir>`, never relative to the user's project. Blueprints are always written into the user's project.
+5. **Document Language:** Write the body of each blueprint in the user's language, but keep these in English exactly as in the templates, because the validator matches them: section headings, field labels (`Status:`, `System Type:`, `AI / Agentic Scope:`, `Graphical UI:`) and their values, `Given/When/Then`, and `FR-`/`NFR-` IDs.
+6. **Approval State:** Every blueprint except `AGENTS.md` starts with `> **Status:** Draft`. Change it to `Approved` only after the user approves it. A stage is complete only when its file exists and is not `Draft` (files without a `Status:` line count as approved). If you find a `Draft`, show it for approval instead of regenerating it or moving on.
+7. **Paths:** `<skill-dir>` is the directory that contains this `SKILL.md` (e.g. `~/.claude/skills/spec-driven-architect`, `.claude/skills/spec-driven-architect`, `.agents/skills/spec-driven-architect`). Resolve `assets/`, `references/` and `scripts/` relative to `<skill-dir>`, never relative to the user's project. Blueprints are always written into the user's project.
 
 ---
 
@@ -38,7 +40,7 @@ Before asking any architectural questions, inspect the workspace root for existi
 
 ## Interactive State Machine
 
-Inspect `TARGET_DIR` (and root `docs/sdd/` for `constitution.md` / `AGENTS.md`) and execute **ONLY the first incomplete stage**:
+Inspect `TARGET_DIR` (and root `docs/sdd/` for `constitution.md` / `AGENTS.md`) and execute **ONLY the first incomplete stage** (see Approval State):
 
 ### Stage 1: `constitution.md` (System Principles, Stack & Boundaries)
 *Condition: `docs/sdd/constitution.md` does not exist.*
@@ -57,7 +59,7 @@ Inspect `TARGET_DIR` (and root `docs/sdd/` for `constitution.md` / `AGENTS.md`) 
 2. **Generate & Pause:** Create `<TARGET_DIR>/spec.md` from `assets/spec-template.md` with strict **Given/When/Then** Acceptance Criteria under **every** `### FR-NN:` / `### NFR-NN:` heading (the validator checks each requirement individually). Set the `AI / Agentic Scope:` line to `Yes` or `No` — a brownfield feature may add AI to a non-AI project. Wait for approval.
 
 ### Stage 3: `agent-arch.md` (Agentic Workflows, Memory, Tools & Evals)
-*Condition: `<TARGET_DIR>/spec.md` exists, project or feature involves AI/Agents (`System Type:` in `constitution.md` is `Agentic AI`/`Hybrid`, or `AI / Agentic Scope: Yes` in `spec.md`), and `<TARGET_DIR>/agent-arch.md` does not exist. (Skip directly to Stage 4 for non-AI scopes).*
+*Condition: `<TARGET_DIR>/spec.md` exists, project or feature involves AI/Agents (`AI / Agentic Scope: Yes` in `spec.md`, or, for baseline scope only, `System Type:` in `constitution.md` is `Agentic AI`/`Hybrid`; a feature with `Scope: No` skips this stage even in an AI project), and `<TARGET_DIR>/agent-arch.md` does not exist. (Skip directly to Stage 4 for non-AI scopes).*
 1. **Ask First (4–5 targeted questions based on `references/agentic-patterns.md`):**
    - **Agent Topology & Roles:** Single agent or multi-agent? Which pattern (Supervisor/Router, Sequential Pipeline, Swarm, Evaluator-Optimizer)?
    - **Tools & Protocols (MCP):** What external tools, APIs, or MCP servers will agents invoke? Which actions require **Human-in-the-Loop (HITL)** approval?

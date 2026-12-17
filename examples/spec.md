@@ -1,5 +1,7 @@
 # Technical Specification: Quick Notes
 
+> **Status:** Approved
+
 ## 1. Overview & Scope
 - **Goal:** Provide a fast, 100% local-only, offline-first Progressive Web App (PWA) for capturing, searching, organizing, and backing up daily quick notes with Markdown/checklist support directly in the browser.
 - **AI / Agentic Scope:** No (deterministic client-side app; no LLM or agent components).
@@ -15,7 +17,7 @@
 ```json
 {
   "entity": "Note",
-  "indexes": ["updatedAt", "isPinned", "deletedAt", "*tags"],
+  "indexes": ["updatedAt", "*tags"],
   "fields": {
     "id": "UUIDv4 (primary key)",
     "title": "string (max 200 chars; auto-derived fallback if blank)",
@@ -41,7 +43,7 @@
 ```
 
 ### 2.3 Storage & Consistency Rules
-- Primary persistence uses IndexedDB (via Dexie.js) with schema versioning (`v1`) and compound/multi-entry indexes on `updatedAt`, `isPinned`, `deletedAt`, and `*tags`.
+- Primary persistence uses IndexedDB (via Dexie.js) with schema versioning (`v1`) and indexes on `updatedAt` and multi-entry `*tags`. `isPinned` and `deletedAt` are not indexed: booleans and `null` are not valid IndexedDB keys, so these filters run in memory (fine for the 2,000-note budget).
 - Active notes (`deletedAt === null`) are sorted by `isPinned` descending, then `updatedAt` descending.
 - All writes are atomic IndexedDB transactions incrementing `version` and updating `updatedAt`.
 
@@ -51,7 +53,7 @@
 - `listActive(filter?: { query?: string; tag?: string }): Promise<Note[]>`
 - `listTrashed(): Promise<Note[]>`
 - `getById(id: string): Promise<Note | undefined>`
-- `upsert(note: Pick<Note, 'id' | 'title' | 'body' | 'tags' | 'isPinned'>): Promise<Note>` (idempotent by `id`)
+- `upsert(note: Pick<Note, 'id' | 'title' | 'body' | 'tags' | 'isPinned'>, expectedVersion: number): Promise<{ note: Note; conflicted: boolean }>` (idempotent by `id`; `expectedVersion` is the `version` the editor loaded, `0` for a new note; `conflicted` is true when the stored version differs and the content is not identical)
 - `softDelete(id: string): Promise<void>` (sets `deletedAt = now`)
 - `restore(id: string): Promise<void>` (sets `deletedAt = null`)
 - `hardDelete(id: string): Promise<void>` (permanently removes record)
@@ -141,6 +143,6 @@
 - **Offline / Network Drop:** Since the app is 100% local-only, network drops never interrupt note creation, editing, or search; an Offline indicator badge informs the user that local mode is active.
 - **IndexedDB Unavailable (e.g., Restricted Private Browsing):** App catches DB initialization failures, displays a non-blocking warning banner explaining persistence is disabled, and falls back to an in-memory store with an Export JSON option so the user does not lose session notes.
 - **Storage Quota Exceeded (`QuotaExceededError`):** Write operations catch `QuotaExceededError`, preserve the unsaved draft in memory, and prompt the user with an actionable error to empty Trash or export & prune old notes.
-- **Unexpected Tab Closure / Crash:** Short debounce (<= 300ms) plus `visibilitychange` / `pagehide` synchronous flush triggers minimize data loss; any uncommitted draft key in `sessionStorage` is recovered on next open if newer than the stored IndexedDB `updatedAt`.
+- **Unexpected Tab Closure / Crash:** IndexedDB writes are asynchronous and may not finish while a page is closing, so each edit (and `pagehide`) also writes the pending draft synchronously to `localStorage` under `quick-notes-draft:<noteId>`. The key is removed once the IndexedDB transaction commits; a leftover draft is recovered on next open if newer than the stored `updatedAt`. The debounced write is also flushed on `visibilitychange`.
 - **Corrupted or Malformed Import File:** Schema validator rejects non-JSON files, unsupported `schemaVersion`, or invalid note records before any IndexedDB write transaction starts, showing a clear validation error while leaving existing notes untouched.
-- **Concurrent Multi-Tab Edit Conflict:** If two tabs edit the same `id` concurrently, the repository uses Last-Write-Wins (LWW) based on monotonic `version` / `updatedAt` and notifies open tabs via `BroadcastChannel`.
+- **Concurrent Multi-Tab Edit Conflict:** If two tabs edit the same `id` concurrently, the repository uses Last-Write-Wins (LWW): the later write is stored with an incremented `version`, the repository reports `conflicted: true` (via `expectedVersion`) so the UI can tell the user, and open tabs are notified via `BroadcastChannel`.

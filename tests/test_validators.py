@@ -152,6 +152,73 @@ class SddCase(unittest.TestCase):
         self.assertEqual(info["scope"], "Brownfield Feature")
 
 
+    def set_system_type(self, value):
+        self.edit("constitution.md", "Pure Software (Deterministic Web App)", value)
+
+    def test_nfr_does_not_satisfy_fr_traceability(self):
+        p = os.path.join(self.sdd_dir, "plan.md")
+        wr(p, re.sub(r"(?<!N)FR-01", "FR-XX", rd(p)))
+        errors, _, _ = self.run_sdd()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("FR-01", errors[0])
+
+    def test_ids_outside_matrix_do_not_count(self):
+        p = os.path.join(self.sdd_dir, "plan.md")
+        s = rd(p)
+        ids = " ".join(f"FR-0{i}" for i in range(1, 9)) + " NFR-01"
+        wr(p, s.split("## 3.")[0] + ids + "\n\n## 3. TDD Verification Matrix\n| Requirement ID |\n")
+        errors, _, _ = self.run_sdd()
+        self.assertEqual(sum("Verification Matrix" in e for e in errors), 9)
+
+    def test_ai_free_is_pure_software(self):
+        self.set_system_type("Pure Software (AI-free)")
+        self.assertEqual(self.run_sdd()[0], [])
+
+    def test_unknown_system_type_fails(self):
+        self.set_system_type("Agent-based")
+        self.assertTrue(any("unknown System Type" in e for e in self.run_sdd()[0]))
+
+    def test_invalid_ai_scope_fails(self):
+        self.edit("spec.md", "**AI / Agentic Scope:** No", "**AI / Agentic Scope:** Maybe")
+        self.assertTrue(any("'Yes' or 'No'" in e for e in self.run_sdd()[0]))
+
+    def test_non_ai_feature_in_hybrid_project(self):
+        self.set_system_type("Hybrid")
+        feat = os.path.join(self.sdd_dir, "features", "export-csv")
+        os.makedirs(feat)
+        for f in ("spec.md", "security-test.md", "plan.md"):
+            shutil.move(os.path.join(self.sdd_dir, f), feat)
+        self.assertEqual(self.run_sdd(feat)[0], [])
+
+    def test_subheading_inside_requirement(self):
+        p = os.path.join(self.sdd_dir, "spec.md")
+        wr(p, rd(p).replace("- **Acceptance Criteria:**", "#### Acceptance Criteria"))
+        self.assertEqual(self.run_sdd()[0], [])
+
+    def test_inline_code_attribute_is_not_placeholder(self):
+        self.assertEqual(sdd.find_placeholders("Use `[Authorize]` and `[FromBody]`."), [])
+        self.assertEqual(sdd.find_placeholders("Run `[install command]`."), ["[install command]"])
+
+    def test_long_user_agents_md_with_markers(self):
+        p = os.path.join(self.tmp, "AGENTS.md")
+        wr(p, "TODO: user note\n" * 150 + "<!-- sdd:start -->\n## Spec-Driven Workflow\n- ok\n<!-- sdd:end -->\n")
+        errors, warnings, _ = self.run_sdd()
+        self.assertEqual(errors, [])
+        self.assertTrue(any("in total" in w for w in warnings))
+
+    def test_claude_md_must_import_agents_md(self):
+        p = os.path.join(self.tmp, "CLAUDE.md")
+        wr(p, "# Rules\n")
+        self.assertTrue(any("@AGENTS.md" in w for w in self.run_sdd()[1]))
+        wr(p, "# Rules\n@AGENTS.md\n")
+        self.assertEqual(self.run_sdd()[1], [])
+
+    def test_draft_blueprint_warns(self):
+        p = os.path.join(self.sdd_dir, "plan.md")
+        wr(p, rd(p).replace("**Status:** Approved", "**Status:** Draft"))
+        self.assertTrue(any("Draft" in w for w in self.run_sdd()[1]))
+
+
 class UiCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -176,6 +243,32 @@ class UiCase(unittest.TestCase):
         wr(self.path, s[:start] + block + s[end:])
         errors, _ = ui.collect(self.path)
         self.assertTrue(any("Screen 2" in e and "Offline" in e for e in errors))
+
+    def check(self, text):
+        wr(self.path, text)
+        return ui.collect(self.path)
+
+    def test_mentioning_states_is_not_defining_them(self):
+        errors, _ = self.check("## Design Tokens\n## Navigation\n## Screen Specifications\n"
+                               "### Screen 1: X\nNo loading, empty, error or offline handling.\n"
+                               "- **Loading:** N/A\n## Component Inventory\n## Accessibility\n")
+        self.assertEqual(sum("missing the" in e for e in errors), 4)
+
+    def test_state_formats(self):
+        self.assertTrue(ui.defines_state("- **Loading:**\n  - skeleton rows", "Loading"))
+        self.assertTrue(ui.defines_state("| Offline | cached badge |", "Offline"))
+        self.assertFalse(ui.defines_state("- **Error:**\n- next item", "Error"))
+
+    def test_tokens_without_backticks_are_checked(self):
+        s = rd(os.path.join(EXAMPLES, "ui-spec.md"))
+        s = re.sub(r"\|\s*`text-primary`.*", "| text-primary | #FAF8F5 | #121417 | x |", s)
+        _, warnings = self.check(s)
+        self.assertTrue(any("text-primary" in w for w in warnings))
+
+    def test_unparseable_tokens_warn(self):
+        s = rd(os.path.join(EXAMPLES, "ui-spec.md")).replace("`surface-canvas`", "`canvas`")
+        _, warnings = self.check(s)
+        self.assertTrue(any("not checked" in w for w in warnings))
 
     def test_low_contrast_token_warns(self):
         s = rd(os.path.join(EXAMPLES, "ui-spec.md"))
