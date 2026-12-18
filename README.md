@@ -51,6 +51,22 @@ After installing, open your agent in your project and ask, for example:
 
 The agent asks a few questions, writes one document at a time, and waits for your approval.
 
+## When to use it
+
+**A good fit**
+- A new project or a sizeable feature where requirements are still fuzzy. The interview forces decisions about error states, offline behavior and security early.
+- Work shared between several agents or people. `spec.md` and `AGENTS.md` become shared memory, so the next agent does not have to guess.
+- Existing codebases where you want new work to follow documented constraints instead of whatever the agent infers.
+
+**Probably not worth it**
+- Small changes and bug fixes. Six documents and step-by-step approval are overkill for a ten-line change.
+- Throwaway prototypes, or projects whose requirements change daily. The documents go stale quickly.
+
+**Know the limits**
+- The skills are instructions. An agent can still ignore them; nothing physically blocks it from writing code early.
+- The validators check document structure, not whether your decisions are good. A vague requirement can still pass.
+- Tests are traced to requirements, but the skills do not run a test-first (TDD) loop or execute the Given/When/Then scenarios.
+
 ## Available Skills
 
 ### 1. `spec-driven-architect`
